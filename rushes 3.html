@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rushes — a video journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink: #15140F;
+    --card: #1C1A14;
+    --card-hover: #232019;
+    --bone: #EDE6D8;
+    --bone-dim: #A69E8C;
+    --line: rgba(237,230,216,0.13);
+    --rec: #C1443C;
+    --tc: #8FBF7F;
+    --calm: #6B7A5E;
+    --bright: #C9762B;
+    --heavy: #45566B;
+    --restless: #B5533C;
+    --grateful: #A6636F;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:var(--ink);
+    color:var(--bone);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .serif{font-family:'Fraunces',serif;}
+
+  /* ---------- layout ---------- */
+  .wrap{max-width:1180px; margin:0 auto; padding:28px 24px 80px;}
+  header.top{
+    display:flex; align-items:baseline; justify-content:space-between;
+    padding-bottom:22px; margin-bottom:28px; border-bottom:1px solid var(--line);
+    flex-wrap:wrap; gap:10px;
+  }
+  .wordmark{
+    font-family:'IBM Plex Mono',monospace; font-weight:600; font-size:14px;
+    letter-spacing:0.28em; text-transform:uppercase; color:var(--bone);
+  }
+  .wordmark span{color:var(--tc);}
+  .tagline{font-size:13px; font-style:italic; color:var(--bone-dim); margin-top:3px;}
+  #clock{font-family:'IBM Plex Mono',monospace; font-size:13px; color:var(--bone-dim); letter-spacing:0.04em;}
+  #clock .blink{animation:blink 1s steps(1) infinite;}
+  @keyframes blink{50%{opacity:0;}}
+
+  .grid{display:grid; grid-template-columns: 1.15fr 1fr; gap:40px;}
+  @media (max-width:880px){ .grid{grid-template-columns:1fr;} }
+
+  /* ---------- viewfinder ---------- */
+  .viewfinder{
+    position:relative; aspect-ratio:4/3; background:#000;
+    border-radius:2px; overflow:hidden; border:1px solid var(--line);
+  }
+  .viewfinder video{width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:block;}
+  .bracket{position:absolute; width:26px; height:26px; border-color:var(--bone); opacity:0.85;}
+  .bracket.tl{top:12px; left:12px; border-top:2px solid; border-left:2px solid;}
+  .bracket.tr{top:12px; right:12px; border-top:2px solid; border-right:2px solid;}
+  .bracket.bl{bottom:12px; left:12px; border-bottom:2px solid; border-left:2px solid;}
+  .bracket.br{bottom:12px; right:12px; border-bottom:2px solid; border-right:2px solid;}
+
+  .vf-burn{
+    position:absolute; bottom:14px; left:16px; font-family:'IBM Plex Mono',monospace;
+    font-size:12px; color:var(--tc); text-shadow:0 0 6px rgba(0,0,0,0.8);
+    letter-spacing:0.03em;
+  }
+  .vf-rec{
+    position:absolute; top:14px; left:16px; display:flex; align-items:center; gap:7px;
+    font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--rec);
+    text-shadow:0 0 6px rgba(0,0,0,0.8); opacity:0; transition:opacity .15s;
+  }
+  .vf-rec.on{opacity:1;}
+  .vf-rec .dot{width:8px; height:8px; border-radius:50%; background:var(--rec); animation:pulse 1s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:1;} 50%{opacity:.25;}}
+
+  .vf-empty{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:14px; text-align:center; padding:20px; color:var(--bone-dim);
+  }
+  .vf-empty p{max-width:280px; font-size:14px; line-height:1.5;}
+
+  .controls{display:flex; align-items:center; justify-content:center; gap:18px; margin-top:20px;}
+  .rec-btn{
+    width:64px; height:64px; border-radius:50%; border:2px solid var(--bone);
+    background:transparent; cursor:pointer; position:relative; display:flex; align-items:center; justify-content:center;
+    transition:border-color .2s;
+  }
+  .rec-btn:hover{border-color:var(--rec);}
+  .rec-btn .core{width:26px; height:26px; border-radius:50%; background:var(--rec); transition:border-radius .2s, width .2s, height .2s;}
+  .rec-btn.recording .core{border-radius:4px; width:22px; height:22px;}
+  .timer{font-family:'IBM Plex Mono',monospace; font-size:15px; color:var(--tc); min-width:64px;}
+
+  /* ---------- review panel ---------- */
+  .review{display:none;}
+  .review.show{display:block;}
+  .review video{width:100%; border-radius:2px; border:1px solid var(--line); background:#000; margin-bottom:18px;}
+  .field{margin-bottom:18px;}
+  .field label{
+    display:block; font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.14em;
+    text-transform:uppercase; color:var(--bone-dim); margin-bottom:9px;
+  }
+  .title-input{
+    width:100%; background:transparent; border:none; border-bottom:1px solid var(--line);
+    color:var(--bone); font-family:'Fraunces',serif; font-size:22px; font-style:italic;
+    padding:6px 2px; outline:none;
+  }
+  .title-input:focus{border-color:var(--bone-dim);}
+  .title-input::placeholder{color:var(--bone-dim); opacity:0.5;}
+
+  .moods{display:flex; gap:16px; flex-wrap:wrap;}
+  .mood-opt{display:flex; flex-direction:column; align-items:center; gap:6px; cursor:pointer; background:none; border:none;}
+  .mood-swatch{width:26px; height:26px; border-radius:50%; border:2px solid transparent; transition:all .15s;}
+  .mood-opt.active .mood-swatch{border-color:var(--bone); transform:scale(1.1);}
+  .mood-opt span{font-size:10px; color:var(--bone-dim); font-family:'IBM Plex Mono',monospace; letter-spacing:0.05em; max-width:64px; text-align:center; line-height:1.3;}
+  .mood-swatch-wrap{position:relative;}
+  .mood-del{
+    position:absolute; top:-6px; right:-8px; width:15px; height:15px; border-radius:50%;
+    background:var(--ink); border:1px solid var(--line); color:var(--bone-dim);
+    font-size:10px; line-height:13px; text-align:center; display:none;
+  }
+  .mood-swatch-wrap:hover .mood-del{display:block;}
+  .mood-del:hover{color:var(--rec); border-color:var(--rec);}
+  .mood-add{
+    display:flex; align-items:center; justify-content:center; color:var(--bone-dim);
+    border:1.5px dashed var(--line); font-size:15px; background:transparent;
+  }
+  .mood-opt:hover .mood-add{color:var(--bone); border-color:var(--bone-dim);}
+  .mood-form{
+    display:none; align-items:center; gap:10px; margin-top:14px; padding-top:14px;
+    border-top:1px solid var(--line); flex-wrap:wrap;
+  }
+  .mood-form input[type="text"]{
+    background:transparent; border:none; border-bottom:1px solid var(--line); color:var(--bone);
+    font-family:'Inter',sans-serif; font-size:13px; padding:6px 2px; outline:none; min-width:140px;
+  }
+  .mood-form input[type="text"]::placeholder{color:var(--bone-dim); opacity:0.6;}
+  .mood-form input[type="color"]{
+    width:28px; height:28px; padding:0; border:1px solid var(--line); border-radius:50%;
+    background:none; cursor:pointer; overflow:hidden;
+  }
+  .btn.small{padding:8px 14px; font-size:11px;}
+  .notes-count{
+    float:right; text-transform:none; letter-spacing:0; font-size:11px; color:var(--bone-dim);
+  }
+  .notes-input{
+    width:100%; min-height:90px; resize:vertical; background:var(--card); border:1px solid var(--line);
+    border-radius:2px; color:var(--bone); font-family:'Inter',sans-serif; font-size:13px; line-height:1.6;
+    padding:12px; outline:none;
+  }
+  .notes-input:focus{border-color:var(--bone-dim);}
+  .notes-input::placeholder{color:var(--bone-dim); opacity:0.6;}
+  .entry-notes{
+    font-size:12.5px; color:var(--bone-dim); line-height:1.5; margin-top:8px;
+    white-space:pre-wrap; border-left:2px solid var(--line); padding-left:10px;
+  }
+
+  .tag-input-row{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+  .chip{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.03em;
+    background:var(--card); border:1px solid var(--line); color:var(--bone-dim);
+    padding:5px 10px; border-radius:20px; display:flex; align-items:center; gap:6px;
+  }
+  .chip button{background:none; border:none; color:var(--bone-dim); cursor:pointer; font-size:12px; line-height:1; padding:0;}
+  .tag-text{
+    background:transparent; border:none; color:var(--bone); font-family:'Inter',sans-serif;
+    font-size:13px; outline:none; padding:6px 2px; flex:1; min-width:120px;
+  }
+  .tag-text::placeholder{color:var(--bone-dim); opacity:0.5;}
+
+  .btn-row{display:flex; gap:12px; margin-top:24px;}
+  .btn{
+    font-family:'IBM Plex Mono',monospace; font-size:12px; letter-spacing:0.08em; text-transform:uppercase;
+    padding:12px 20px; border-radius:2px; cursor:pointer; border:1px solid var(--line); background:transparent;
+    color:var(--bone); transition:all .15s;
+  }
+  .btn:hover{border-color:var(--bone-dim);}
+  .btn.primary{background:var(--tc); color:#12160F; border-color:var(--tc); font-weight:600;}
+  .btn.primary:hover{opacity:0.88;}
+  .btn.ghost{color:var(--bone-dim);}
+  .btn:disabled{opacity:0.4; cursor:not-allowed;}
+
+  .hint{font-size:12px; color:var(--bone-dim); margin-top:14px; line-height:1.6;}
+
+  /* ---------- shelf ---------- */
+  .shelf-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:10px;}
+  .shelf-head h2{font-family:'Fraunces',serif; font-style:italic; font-size:22px; font-weight:500;}
+
+  /* ---------- bookshelf ---------- */
+  .bookshelf-wrap{padding-bottom:2px;}
+  .bookshelf{display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; padding:0 4px 0;}
+  .book-spine{
+    width:54px; border-radius:3px 3px 1px 1px; cursor:pointer; position:relative;
+    display:flex; flex-direction:column; align-items:center; padding:14px 0 10px;
+    box-shadow: inset -8px 0 14px rgba(0,0,0,0.28), inset 3px 0 0 rgba(255,255,255,0.06), 0 8px 12px rgba(0,0,0,0.4);
+    transition: transform .15s;
+  }
+  .book-spine:hover{transform:translateY(-8px);}
+  .spine-title{
+    writing-mode:vertical-rl; text-orientation:mixed; font-family:'Fraunces',serif; font-style:italic;
+    font-size:13.5px; color:var(--bone); letter-spacing:0.02em; margin-top:6px; max-height:70%; overflow:hidden;
+  }
+  .spine-year{
+    writing-mode:vertical-rl; font-family:'IBM Plex Mono',monospace; font-size:10px;
+    color:rgba(237,230,216,0.6); letter-spacing:0.12em; margin-top:10px;
+  }
+  .spine-count{
+    font-family:'IBM Plex Mono',monospace; font-size:9px; color:rgba(237,230,216,0.5);
+    margin-top:auto; padding-top:10px;
+  }
+  .shelf-plank{
+    height:16px; margin-top:0; border-radius:1px;
+    background:linear-gradient(180deg, #2b2419, #1a1610);
+    box-shadow:0 6px 10px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+
+  /* ---------- journal (opened year) header ---------- */
+  .journal-head{display:flex; align-items:center; gap:12px; flex-wrap:wrap; width:100%;}
+  .back-btn{
+    background:none; border:none; color:var(--bone-dim); font-family:'IBM Plex Mono',monospace;
+    font-size:11px; letter-spacing:0.06em; text-transform:uppercase; cursor:pointer; padding:4px 0;
+  }
+  .back-btn:hover{color:var(--bone);}
+  .journal-title-row{display:flex; align-items:baseline; gap:10px; flex:1; min-width:0;}
+  .journal-title{
+    font-family:'Fraunces',serif; font-style:italic; font-size:22px; font-weight:500; cursor:text;
+    border-bottom:1px dashed transparent; padding-bottom:2px;
+  }
+  .journal-title:hover{border-bottom-color:var(--line);}
+  .journal-title-input{
+    font-family:'Fraunces',serif; font-style:italic; font-size:22px; font-weight:500; background:transparent;
+    border:none; border-bottom:1px solid var(--bone-dim); color:var(--bone); outline:none; padding-bottom:2px; min-width:120px;
+  }
+  .journal-year-badge{
+    font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:0.1em; color:var(--bone-dim);
+    background:var(--card); border:1px solid var(--line); padding:3px 8px; border-radius:20px; flex-shrink:0;
+  }
+
+  .tabs{display:flex; gap:22px; margin-bottom:20px; border-bottom:1px solid var(--line);}
+  .tab-btn{
+    background:none; border:none; color:var(--bone-dim); font-family:'Fraunces',serif; font-style:italic;
+    font-size:20px; padding:0 0 12px; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px;
+  }
+  .tab-btn.active{color:var(--bone); border-bottom-color:var(--tc);}
+
+  .scrap-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:16px;}
+  .scrap-tile{
+    background:var(--bone); border-radius:2px; padding:8px 8px 14px; cursor:pointer;
+    box-shadow:0 4px 14px rgba(0,0,0,0.35); transition:transform .15s;
+  }
+  .scrap-tile:hover{transform:translateY(-2px);}
+  .scrap-tile img{width:100%; aspect-ratio:1; object-fit:cover; display:block; background:#0002;}
+  .scrap-caption{
+    font-family:'Fraunces',serif; font-style:italic; font-size:11.5px; color:#3a3630;
+    margin-top:8px; text-align:center; line-height:1.3; word-break:break-word;
+  }
+  .scrap-add-tile{
+    border:1.5px dashed var(--line); border-radius:2px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:8px; color:var(--bone-dim); cursor:pointer;
+    min-height:130px; background:transparent;
+  }
+  .scrap-add-tile:hover{border-color:var(--bone-dim); color:var(--bone);}
+  .scrap-add-tile .plus{font-size:26px; line-height:1;}
+  .scrap-add-tile span{font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:0.08em; text-transform:uppercase;}
+
+  .scrap-form{
+    background:var(--card); border:1px solid var(--line); border-radius:2px; padding:18px;
+    grid-column:1 / -1; display:flex; flex-direction:column; gap:14px;
+  }
+  .scrap-form input[type="file"]{font-size:12px; color:var(--bone-dim); font-family:'Inter',sans-serif;}
+  .scrap-form input[type="text"]{
+    background:transparent; border:none; border-bottom:1px solid var(--line); color:var(--bone);
+    font-family:'Inter',sans-serif; font-size:13px; padding:8px 2px; outline:none;
+  }
+  .scrap-form .btn-row{margin-top:0;}
+  .scrap-preview{max-width:160px; border-radius:2px; display:none;}
+
+  .lightbox{
+    position:fixed; inset:0; background:rgba(0,0,0,0.86); display:none; align-items:center; justify-content:center;
+    z-index:100; padding:24px;
+  }
+  .lightbox.show{display:flex;}
+  .lightbox-inner{max-width:520px; width:100%; background:var(--bone); border-radius:2px; padding:16px 16px 22px;}
+  .lightbox-inner img{width:100%; border-radius:2px; display:block;}
+  .lightbox-caption{font-family:'Fraunces',serif; font-style:italic; font-size:16px; color:#3a3630; margin-top:14px; text-align:center;}
+  .lightbox-close-row{display:flex; justify-content:space-between; margin-top:14px;}
+  .lightbox-close-row button{
+    background:none; border:none; font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.08em;
+    text-transform:uppercase; cursor:pointer; color:#6b6558;
+  }
+  .lightbox-close-row .lb-delete:hover{color:var(--rec);}
+  .lightbox-close-row .lb-close:hover{color:#211f1a;}
+  .mood-filters{display:flex; gap:8px; flex-wrap:wrap;}
+  .mfilter{
+    width:16px; height:16px; border-radius:50%; border:1.5px solid transparent; cursor:pointer; padding:0;
+  }
+  .mfilter.active{border-color:var(--bone);}
+
+  .month-label{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.18em; text-transform:uppercase;
+    color:var(--bone-dim); margin:22px 0 10px; padding-bottom:8px; border-bottom:1px solid var(--line);
+  }
+  .month-label:first-child{margin-top:0;}
+
+  .entry-card{
+    background:var(--card); border:1px solid var(--line); border-radius:2px; padding:14px 16px;
+    display:flex; align-items:flex-start; gap:12px; margin-bottom:8px; transition:background .15s;
+  }
+  .entry-card:hover{background:var(--card-hover);}
+  .entry-dot{width:11px; height:11px; border-radius:50%; margin-top:5px; flex-shrink:0;}
+  .entry-body{flex:1; min-width:0;}
+  .entry-title{font-family:'Fraunces',serif; font-size:16px; font-style:italic; margin-bottom:3px;}
+  .entry-meta{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--bone-dim); display:flex; gap:10px; flex-wrap:wrap;}
+  .entry-tags{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;}
+  .entry-tags span{font-size:10px; color:var(--bone-dim); font-family:'IBM Plex Mono',monospace; background:rgba(237,230,216,0.06); padding:2px 7px; border-radius:12px;}
+  .entry-del{background:none; border:none; color:var(--bone-dim); cursor:pointer; font-size:15px; padding:4px; flex-shrink:0;}
+  .entry-del:hover{color:var(--rec);}
+
+  .empty-shelf{
+    border:1px dashed var(--line); border-radius:2px; padding:40px 20px; text-align:center; color:var(--bone-dim);
+  }
+  .empty-shelf p:first-child{font-family:'Fraunces',serif; font-style:italic; font-size:18px; color:var(--bone); margin-bottom:6px;}
+  .empty-shelf p{font-size:13px;}
+
+  .loading-shelf{color:var(--bone-dim); font-size:13px; font-family:'IBM Plex Mono',monospace;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <div class="wordmark">RUSHES</div>
+      <div class="tagline serif">unedited, as shot</div>
+    </div>
+    <div id="clock" class="mono"></div>
+  </header>
+
+  <div class="grid">
+
+    <!-- LEFT: record / review -->
+    <div>
+      <div class="viewfinder" id="viewfinder">
+        <video id="live" autoplay muted playsinline></video>
+        <div class="vf-empty" id="vfEmpty" style="display:none;">
+          <p id="vfEmptyText">Requesting camera access…</p>
+        </div>
+        <div class="bracket tl"></div>
+        <div class="bracket tr"></div>
+        <div class="bracket bl"></div>
+        <div class="bracket br"></div>
+        <div class="vf-rec" id="vfRec"><div class="dot"></div><span>REC</span></div>
+        <div class="vf-burn" id="vfBurn"></div>
+      </div>
+
+      <div class="controls" id="recControls">
+        <span class="timer mono" id="timerLeft">00:00</span>
+        <button class="rec-btn" id="recBtn"><div class="core"></div></button>
+        <span class="timer mono" id="timerRight"></span>
+      </div>
+      <p class="hint" id="recHint">Tap to start recording. Tap again to stop.</p>
+
+      <!-- review panel replaces controls once a clip is captured -->
+      <div class="review" id="review">
+        <video id="playback" controls playsinline></video>
+
+        <div class="field">
+          <label>Title</label>
+          <input class="title-input" id="titleInput" type="text" placeholder="Untitled entry" maxlength="80">
+        </div>
+
+        <div class="field">
+          <label>Mood</label>
+          <div class="moods" id="moodPicker"></div>
+          <div class="mood-form" id="moodForm">
+            <input type="text" id="newMoodLabel" placeholder="name this feeling" maxlength="24">
+            <input type="color" id="newMoodColor" value="#7C8FA6">
+            <button type="button" class="btn primary small" id="addMoodBtn">Add</button>
+            <button type="button" class="btn ghost small" id="cancelMoodBtn">Cancel</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Tags</label>
+          <div class="tag-input-row" id="tagRow">
+            <input class="tag-text" id="tagInput" type="text" placeholder="type a tag, press enter">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Notes <span id="notesCount" class="notes-count">0 / 2000</span></label>
+          <textarea class="notes-input" id="notesInput" maxlength="2000" placeholder="anything you want written down alongside this take — optional"></textarea>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn primary" id="saveBtn">Save &amp; download</button>
+          <button class="btn ghost" id="discardBtn">Discard, record again</button>
+        </div>
+        <p class="hint">Saving downloads this take as a file and keeps the title, mood and tags here on the shelf. Keep the downloaded file somewhere safe — the footage itself isn't stored on this page.</p>
+      </div>
+    </div>
+
+    <!-- RIGHT: shelf / scrapbook -->
+    <div>
+      <div class="tabs">
+        <button class="tab-btn active" id="tabShelfBtn">The shelf</button>
+        <button class="tab-btn" id="tabScrapBtn">The scrapbook</button>
+      </div>
+
+      <div id="shelfSection">
+        <div class="shelf-head" id="shelfHead"></div>
+        <div class="mood-filters" id="moodFilters" style="display:none;"></div>
+        <div id="shelfList"><p class="loading-shelf">Loading entries…</p></div>
+      </div>
+
+      <div id="scrapSection" style="display:none;">
+        <p class="hint" style="margin-top:0 0 16px;">Just for you — pictures pasted in here don't leave this browser and no one else can see them.</p>
+        <div class="scrap-grid" id="scrapGrid"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox">
+  <div class="lightbox-inner">
+    <img id="lightboxImg" src="" alt="">
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+    <div class="lightbox-close-row">
+      <button class="lb-delete" id="lightboxDelete">Remove</button>
+      <button class="lb-close" id="lightboxClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const DEFAULT_MOODS = [
+    {id:'calm', label:'Chill', color:'#6B7A5E'},
+    {id:'bright', label:'Lit', color:'#C9762B'},
+    {id:'heavy', label:'Some Type of Way', color:'#45566B'},
+    {id:'restless', label:'Shook', color:'#B5533C'},
+    {id:'grateful', label:'Blessed', color:'#A6636F'},
+  ];
+  let customMoods = [];
+  const CUSTOM_MOOD_COLORS = ['#7C8FA6','#A68A5C','#8A6DA6','#5CA69A','#A6825C','#6D8FA6','#A65C7E'];
+  let nextColorIdx = 0;
+  function randomMoodColor(){
+    const c = CUSTOM_MOOD_COLORS[nextColorIdx % CUSTOM_MOOD_COLORS.length];
+    nextColorIdx++;
+    return c;
+  }
+  function allMoods(){ return DEFAULT_MOODS.concat(customMoods); }
+  function getMoodMap(){ return Object.fromEntries(allMoods().map(m=>[m.id,m])); }
+
+  // ---------- clock / burn-in timestamp ----------
+  function two(n){return n.toString().padStart(2,'0');}
+  function updateClock(){
+    const d = new Date();
+    const months=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    const dateStr = `${months[d.getMonth()]} ${two(d.getDate())} ${d.getFullYear()}`;
+    const h=two(d.getHours()), m=two(d.getMinutes()), s=two(d.getSeconds());
+    document.getElementById('clock').innerHTML = `${dateStr} · ${h}<span class="blink">:</span>${m}:${s}`;
+    const burn = document.getElementById('vfBurn');
+    if(burn) burn.textContent = `${dateStr}  ${h}:${m}:${s}`;
+  }
+  updateClock();
+  setInterval(updateClock,1000);
+
+  // ---------- camera ----------
+  const liveVideo = document.getElementById('live');
+  const vfEmpty = document.getElementById('vfEmpty');
+  const vfEmptyText = document.getElementById('vfEmptyText');
+  const recBtn = document.getElementById('recBtn');
+  const vfRec = document.getElementById('vfRec');
+  const timerLeft = document.getElementById('timerLeft');
+  const recHint = document.getElementById('recHint');
+
+  let stream = null, recorder = null, chunks = [], recTimer = null, recSeconds = 0;
+  let capturedBlob = null;
+
+  async function initCamera(){
+    try{
+      stream = await navigator.mediaDevices.getUserMedia({video:true, audio:true});
+      liveVideo.srcObject = stream;
+      vfEmpty.style.display = 'none';
+    }catch(err){
+      vfEmpty.style.display = 'flex';
+      vfEmptyText.textContent = 'Camera access was denied or unavailable. Check your browser permissions and reload.';
+      recBtn.disabled = true;
+    }
+  }
+  initCamera();
+
+  function fmtTime(sec){
+    const m = Math.floor(sec/60), s = sec%60;
+    return `${two(m)}:${two(s)}`;
+  }
+
+  recBtn.addEventListener('click', ()=>{
+    if(!stream) return;
+    if(!recorder || recorder.state === 'inactive'){
+      startRecording();
+    }else{
+      stopRecording();
+    }
+  });
+
+  function startRecording(){
+    chunks = [];
+    let mime = 'video/webm;codecs=vp9,opus';
+    if(!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm';
+    try{
+      recorder = new MediaRecorder(stream, {mimeType:mime});
+    }catch(e){
+      recorder = new MediaRecorder(stream);
+    }
+    recorder.ondataavailable = e=>{ if(e.data.size>0) chunks.push(e.data); };
+    recorder.onstop = onRecordingStopped;
+    recorder.start();
+
+    recSeconds = 0;
+    timerLeft.textContent = '00:00';
+    recTimer = setInterval(()=>{
+      recSeconds++;
+      timerLeft.textContent = fmtTime(recSeconds);
+    },1000);
+
+    recBtn.classList.add('recording');
+    vfRec.classList.add('on');
+    recHint.textContent = 'Recording… tap the button to stop.';
+  }
+
+  function stopRecording(){
+    if(recorder && recorder.state !== 'inactive') recorder.stop();
+    clearInterval(recTimer);
+    recBtn.classList.remove('recording');
+    vfRec.classList.remove('on');
+  }
+
+  function onRecordingStopped(){
+    capturedBlob = new Blob(chunks, {type:'video/webm'});
+    const url = URL.createObjectURL(capturedBlob);
+    document.getElementById('playback').src = url;
+    enterReview();
+  }
+
+  // ---------- review panel ----------
+  const recControls = document.getElementById('recControls');
+  const review = document.getElementById('review');
+  const viewfinderWrap = document.getElementById('viewfinder');
+  const titleInput = document.getElementById('titleInput');
+  const moodPicker = document.getElementById('moodPicker');
+  const moodForm = document.getElementById('moodForm');
+  const newMoodLabel = document.getElementById('newMoodLabel');
+  const newMoodColor = document.getElementById('newMoodColor');
+  const notesInput = document.getElementById('notesInput');
+  const notesCount = document.getElementById('notesCount');
+  notesInput.addEventListener('input', ()=>{
+    notesCount.textContent = `${notesInput.value.length} / 2000`;
+  });
+  const tagRow = document.getElementById('tagRow');
+  const tagInput = document.getElementById('tagInput');
+  let selectedMood = null;
+  let currentTags = [];
+
+  function renderMoodPicker(){
+    moodPicker.innerHTML = '';
+    allMoods().forEach(m=>{
+      const isCustom = m.id.startsWith('custom-');
+      const opt = document.createElement('div');
+      opt.className = 'mood-opt' + (selectedMood === m.id ? ' active' : '');
+      opt.setAttribute('role','button');
+      opt.tabIndex = 0;
+      opt.innerHTML = `
+        <div class="mood-swatch-wrap">
+          <div class="mood-swatch" style="background:${m.color}"></div>
+          ${isCustom ? '<span class="mood-del" title="Remove this mood">×</span>' : ''}
+        </div>
+        <span>${escapeHtml(m.label)}</span>`;
+      opt.addEventListener('click', (e)=>{
+        if(e.target.classList.contains('mood-del')){
+          e.stopPropagation();
+          removeCustomMood(m.id);
+          return;
+        }
+        selectedMood = m.id;
+        renderMoodPicker();
+      });
+      moodPicker.appendChild(opt);
+    });
+    const addOpt = document.createElement('div');
+    addOpt.className = 'mood-opt';
+    addOpt.setAttribute('role','button');
+    addOpt.tabIndex = 0;
+    addOpt.innerHTML = `<div class="mood-swatch mood-add">+</div><span>New</span>`;
+    addOpt.addEventListener('click', toggleMoodForm);
+    moodPicker.appendChild(addOpt);
+  }
+
+  function toggleMoodForm(){
+    const showing = moodForm.style.display === 'flex';
+    moodForm.style.display = showing ? 'none' : 'flex';
+    if(!showing) newMoodLabel.focus();
+  }
+
+  document.getElementById('addMoodBtn').addEventListener('click', async ()=>{
+    const label = newMoodLabel.value.trim();
+    if(!label){ newMoodLabel.focus(); return; }
+    const mood = {id:'custom-' + Date.now(), label, color:newMoodColor.value};
+    customMoods.push(mood);
+    await persistCustomMoods();
+    selectedMood = mood.id;
+    newMoodLabel.value = '';
+    newMoodColor.value = randomMoodColor();
+    moodForm.style.display = 'none';
+    renderMoodPicker();
+    renderMoodFilters();
+  });
+  document.getElementById('cancelMoodBtn').addEventListener('click', ()=>{
+    moodForm.style.display = 'none';
+  });
+  newMoodLabel.addEventListener('keydown', e=>{
+    if(e.key === 'Enter'){ e.preventDefault(); document.getElementById('addMoodBtn').click(); }
+  });
+
+  async function removeCustomMood(id){
+    customMoods = customMoods.filter(m=>m.id !== id);
+    if(selectedMood === id) selectedMood = null;
+    if(activeMoodFilter === id) activeMoodFilter = null;
+    await persistCustomMoods();
+    renderMoodPicker();
+    renderMoodFilters();
+    renderShelf();
+  }
+
+  async function persistCustomMoods(){
+    try{
+      await window.storage.set('custom-moods', JSON.stringify(customMoods), false);
+    }catch(err){
+      console.error('Could not save custom moods', err);
+    }
+  }
+  async function loadCustomMoods(){
+    try{
+      const res = await window.storage.get('custom-moods', false);
+      customMoods = res && res.value ? JSON.parse(res.value) : [];
+    }catch(err){
+      customMoods = [];
+    }
+  }
+
+  function addTag(text){
+    const t = text.trim().toLowerCase();
+    if(!t || currentTags.includes(t)) return;
+    currentTags.push(t);
+    renderTags();
+  }
+  function renderTags(){
+    [...tagRow.querySelectorAll('.chip')].forEach(c=>c.remove());
+    currentTags.forEach(t=>{
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.innerHTML = `${t} <button type="button">×</button>`;
+      chip.querySelector('button').addEventListener('click', ()=>{
+        currentTags = currentTags.filter(x=>x!==t);
+        renderTags();
+      });
+      tagRow.insertBefore(chip, tagInput);
+    });
+  }
+  tagInput.addEventListener('keydown', e=>{
+    if(e.key === 'Enter' || e.key === ','){
+      e.preventDefault();
+      addTag(tagInput.value);
+      tagInput.value = '';
+    }
+  });
+
+  function enterReview(){
+    recControls.style.display = 'none';
+    recHint.style.display = 'none';
+    review.classList.add('show');
+    titleInput.value = '';
+    selectedMood = null;
+    currentTags = [];
+    notesInput.value = '';
+    notesCount.textContent = '0 / 2000';
+    moodForm.style.display = 'none';
+    renderMoodPicker();
+    renderTags();
+    titleInput.focus();
+  }
+  function exitReview(){
+    review.classList.remove('show');
+    recControls.style.display = '';
+    recHint.style.display = '';
+    recHint.textContent = 'Tap to start recording. Tap again to stop.';
+    capturedBlob = null;
+  }
+
+  document.getElementById('discardBtn').addEventListener('click', exitReview);
+
+  document.getElementById('saveBtn').addEventListener('click', async ()=>{
+    if(!capturedBlob) return;
+    const title = titleInput.value.trim() || 'Untitled entry';
+    const now = new Date();
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'') || 'entry';
+    const filename = `${now.toISOString().slice(0,10)}-${slug}.webm`;
+
+    // trigger download
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(capturedBlob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    const entry = {
+      id: 'e-' + Date.now(),
+      title,
+      mood: selectedMood,
+      tags: currentTags.slice(),
+      notes: notesInput.value.trim(),
+      date: now.toISOString(),
+      durationSec: recSeconds,
+      filename
+    };
+    await saveEntry(entry);
+    exitReview();
+  });
+
+  // ---------- persistent shelf via window.storage ----------
+  const STORAGE_KEY = 'journal-entries';
+  let entries = [];
+
+  async function loadEntries(){
+    try{
+      const res = await window.storage.get(STORAGE_KEY, false);
+      entries = res && res.value ? JSON.parse(res.value) : [];
+    }catch(err){
+      entries = [];
+    }
+    renderShelf();
+  }
+
+  async function persistEntries(){
+    try{
+      await window.storage.set(STORAGE_KEY, JSON.stringify(entries), false);
+    }catch(err){
+      console.error('Could not save journal entries', err);
+    }
+  }
+
+  async function saveEntry(entry){
+    entries.unshift(entry);
+    await persistEntries();
+    renderShelf();
+  }
+
+  async function deleteEntry(id){
+    entries = entries.filter(e=>e.id !== id);
+    await persistEntries();
+    renderShelf();
+  }
+
+  // mood filter chips
+  let activeMoodFilter = null;
+  const moodFiltersEl = document.getElementById('moodFilters');
+  function renderMoodFilters(){
+    moodFiltersEl.innerHTML = '';
+    allMoods().forEach(m=>{
+      const b = document.createElement('button');
+      b.className = 'mfilter' + (activeMoodFilter === m.id ? ' active' : '');
+      b.style.background = m.color;
+      b.title = m.label;
+      b.addEventListener('click', ()=>{
+        activeMoodFilter = activeMoodFilter === m.id ? null : m.id;
+        renderMoodFilters();
+        renderShelf();
+      });
+      moodFiltersEl.appendChild(b);
+    });
+  }
+
+  // ---------- year journals ----------
+  let currentJournalYear = null; // null = bookshelf overview
+  let journalTitles = {}; // { year: customTitle }
+  const JOURNAL_TITLES_KEY = 'journal-titles';
+  const SPINE_COLORS = ['#5C6B4F','#7A5C4F','#4F5C6B','#6B4F5C','#5C4F6B','#4F6B5C','#6B5C4F'];
+
+  async function loadJournalTitles(){
+    try{
+      const res = await window.storage.get(JOURNAL_TITLES_KEY, false);
+      journalTitles = res && res.value ? JSON.parse(res.value) : {};
+    }catch(err){
+      journalTitles = {};
+    }
+  }
+  async function persistJournalTitles(){
+    try{
+      await window.storage.set(JOURNAL_TITLES_KEY, JSON.stringify(journalTitles), false);
+    }catch(err){
+      console.error('Could not save journal titles', err);
+    }
+  }
+
+  function monthLabel(iso){
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-US',{month:'long', year:'numeric'}).toUpperCase();
+  }
+  function monthOnlyLabel(iso){
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-US',{month:'long'}).toUpperCase();
+  }
+  function dayLabel(iso){
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-US',{month:'short', day:'numeric'}) + ' · ' +
+      d.toLocaleTimeString('en-US',{hour:'2-digit', minute:'2-digit'});
+  }
+
+  function renderShelf(){
+    const head = document.getElementById('shelfHead');
+    const list = document.getElementById('shelfList');
+
+    if(entries.length === 0){
+      head.innerHTML = '';
+      document.getElementById('moodFilters').style.display = 'none';
+      list.innerHTML = `<div class="empty-shelf"><p>Nothing shot yet.</p><p>Roll your first take on the left — it'll start a journal here.</p></div>`;
+      return;
+    }
+
+    if(currentJournalYear === null){
+      renderBookshelfHead();
+      renderBookshelf();
+    }else{
+      renderJournalHead(currentJournalYear);
+      renderJournalEntries(currentJournalYear);
+    }
+  }
+
+  function renderBookshelfHead(){
+    document.getElementById('shelfHead').innerHTML = '';
+    document.getElementById('moodFilters').style.display = 'none';
+  }
+
+  function renderBookshelf(){
+    const list = document.getElementById('shelfList');
+    const years = [...new Set(entries.map(e => new Date(e.date).getFullYear()))].sort((a,b)=>b-a);
+
+    let html = '<div class="bookshelf-wrap"><div class="bookshelf">';
+    years.forEach(year=>{
+      const count = entries.filter(e => new Date(e.date).getFullYear() === year).length;
+      const title = journalTitles[year] || String(year);
+      const color = SPINE_COLORS[Math.abs(year) % SPINE_COLORS.length];
+      const height = 150 + Math.min(count * 5, 60);
+      html += `
+        <div class="book-spine" data-year="${year}" style="background:${color}; height:${height}px;">
+          <span class="spine-title">${escapeHtml(title)}</span>
+          ${title !== String(year) ? `<span class="spine-year">${year}</span>` : ''}
+          <span class="spine-count">${count}</span>
+        </div>`;
+    });
+    html += '</div><div class="shelf-plank"></div></div>';
+    list.innerHTML = html;
+    list.querySelectorAll('.book-spine').forEach(el=>{
+      el.addEventListener('click', ()=>{
+        currentJournalYear = parseInt(el.getAttribute('data-year'), 10);
+        renderShelf();
+      });
+    });
+  }
+
+  function renderJournalHead(year){
+    const head = document.getElementById('shelfHead');
+    const title = journalTitles[year] || String(year);
+    head.innerHTML = `
+      <div class="journal-head">
+        <button class="back-btn" id="backToShelfBtn">← All journals</button>
+        <div class="journal-title-row">
+          <span class="journal-title" id="journalTitleEl">${escapeHtml(title)}</span>
+          <span class="journal-year-badge">${year}</span>
+        </div>
+      </div>`;
+    document.getElementById('backToShelfBtn').addEventListener('click', ()=>{
+      currentJournalYear = null;
+      activeMoodFilter = null;
+      renderMoodFilters();
+      renderShelf();
+    });
+    const titleEl = document.getElementById('journalTitleEl');
+    titleEl.addEventListener('click', ()=>{
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'journal-title-input';
+      input.maxLength = 40;
+      input.value = journalTitles[year] || '';
+      input.placeholder = String(year);
+      titleEl.replaceWith(input);
+      input.focus();
+      const commit = async ()=>{
+        const val = input.value.trim();
+        if(val) journalTitles[year] = val;
+        else delete journalTitles[year];
+        await persistJournalTitles();
+        renderShelf();
+      };
+      input.addEventListener('blur', commit);
+      input.addEventListener('keydown', e=>{
+        if(e.key === 'Enter'){ e.preventDefault(); input.blur(); }
+        if(e.key === 'Escape'){ input.value = journalTitles[year] || ''; input.blur(); }
+      });
+    });
+    document.getElementById('moodFilters').style.display = '';
+  }
+
+  function renderJournalEntries(year){
+    const list = document.getElementById('shelfList');
+    const yearEntries = entries.filter(e => new Date(e.date).getFullYear() === year);
+    const visible = activeMoodFilter ? yearEntries.filter(e=>e.mood===activeMoodFilter) : yearEntries;
+
+    if(visible.length === 0){
+      list.innerHTML = `<div class="empty-shelf"><p>Nothing in that mood.</p><p>Try another filter, or clear it.</p></div>`;
+      return;
+    }
+
+    let html = '';
+    let lastMonth = null;
+    visible.forEach(e=>{
+      const mLabel = monthOnlyLabel(e.date);
+      if(mLabel !== lastMonth){
+        html += `<div class="month-label">${mLabel}</div>`;
+        lastMonth = mLabel;
+      }
+      const mood = getMoodMap()[e.mood];
+      const dotColor = mood ? mood.color : 'var(--bone-dim)';
+      const tagsHtml = e.tags && e.tags.length
+        ? `<div class="entry-tags">${e.tags.map(t=>`<span>${escapeHtml(t)}</span>`).join('')}</div>` : '';
+      const notesHtml = e.notes
+        ? `<div class="entry-notes">${escapeHtml(e.notes.length > 220 ? e.notes.slice(0,220).trim() + '…' : e.notes)}</div>` : '';
+      html += `
+        <div class="entry-card" data-id="${e.id}">
+          <div class="entry-dot" style="background:${dotColor}"></div>
+          <div class="entry-body">
+            <div class="entry-title">${escapeHtml(e.title)}</div>
+            <div class="entry-meta">
+              <span>${dayLabel(e.date)}</span>
+              <span>${fmtTime(e.durationSec||0)}</span>
+              <span title="downloaded filename">${escapeHtml(e.filename||'')}</span>
+            </div>
+            ${tagsHtml}
+            ${notesHtml}
+          </div>
+          <button class="entry-del" data-del="${e.id}" title="Remove from shelf">×</button>
+        </div>`;
+    });
+    list.innerHTML = html;
+    list.querySelectorAll('[data-del]').forEach(btn=>{
+      btn.addEventListener('click', ()=> deleteEntry(btn.getAttribute('data-del')));
+    });
+  }
+
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // ---------- tabs ----------
+  const tabShelfBtn = document.getElementById('tabShelfBtn');
+  const tabScrapBtn = document.getElementById('tabScrapBtn');
+  const shelfSection = document.getElementById('shelfSection');
+  const scrapSection = document.getElementById('scrapSection');
+  tabShelfBtn.addEventListener('click', ()=>{
+    tabShelfBtn.classList.add('active'); tabScrapBtn.classList.remove('active');
+    shelfSection.style.display = ''; scrapSection.style.display = 'none';
+  });
+  tabScrapBtn.addEventListener('click', ()=>{
+    tabScrapBtn.classList.add('active'); tabShelfBtn.classList.remove('active');
+    scrapSection.style.display = ''; shelfSection.style.display = 'none';
+  });
+
+  // ---------- scrapbook ----------
+  const SCRAP_KEY = 'scraps';
+  let scraps = [];
+  let addingScrap = false;
+  const scrapGrid = document.getElementById('scrapGrid');
+
+  async function loadScraps(){
+    try{
+      const res = await window.storage.get(SCRAP_KEY, false);
+      scraps = res && res.value ? JSON.parse(res.value) : [];
+    }catch(err){
+      scraps = [];
+    }
+    renderScrapGrid();
+  }
+  async function persistScraps(){
+    try{
+      await window.storage.set(SCRAP_KEY, JSON.stringify(scraps), false);
+      return true;
+    }catch(err){
+      console.error('Could not save scrapbook', err);
+      return false;
+    }
+  }
+
+  function compressImage(file){
+    return new Promise((resolve, reject)=>{
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = ()=>{
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = ()=>{
+          const maxW = 640;
+          const scale = Math.min(1, maxW / img.width);
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.7));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderScrapGrid(){
+    scrapGrid.innerHTML = '';
+
+    if(addingScrap){
+      const form = document.createElement('div');
+      form.className = 'scrap-form';
+      form.innerHTML = `
+        <input type="file" id="scrapFile" accept="image/*">
+        <img class="scrap-preview" id="scrapPreview" alt="">
+        <input type="text" id="scrapCaption" placeholder="a little caption (optional)" maxlength="120">
+        <div class="btn-row">
+          <button class="btn primary small" id="scrapSaveBtn" disabled>Paste it in</button>
+          <button class="btn ghost small" id="scrapCancelBtn">Cancel</button>
+        </div>`;
+      scrapGrid.appendChild(form);
+
+      let pendingImage = null;
+      const fileInput = form.querySelector('#scrapFile');
+      const preview = form.querySelector('#scrapPreview');
+      const saveBtn = form.querySelector('#scrapSaveBtn');
+
+      fileInput.addEventListener('change', async ()=>{
+        const file = fileInput.files[0];
+        if(!file) return;
+        saveBtn.disabled = true; saveBtn.textContent = 'Reading…';
+        try{
+          pendingImage = await compressImage(file);
+          preview.src = pendingImage;
+          preview.style.display = 'block';
+          saveBtn.disabled = false; saveBtn.textContent = 'Paste it in';
+        }catch(err){
+          saveBtn.textContent = 'Could not read that image';
+        }
+      });
+
+      saveBtn.addEventListener('click', async ()=>{
+        if(!pendingImage) return;
+        saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
+        const caption = form.querySelector('#scrapCaption').value.trim();
+        scraps.unshift({id:'s-'+Date.now(), image:pendingImage, caption, date:new Date().toISOString()});
+        const ok = await persistScraps();
+        if(!ok){
+          scraps.shift();
+          saveBtn.disabled = false; saveBtn.textContent = 'Ran out of space — remove an old scrap first';
+          return;
+        }
+        addingScrap = false;
+        renderScrapGrid();
+      });
+      form.querySelector('#scrapCancelBtn').addEventListener('click', ()=>{
+        addingScrap = false;
+        renderScrapGrid();
+      });
+    }
+
+    const addTile = document.createElement('button');
+    addTile.type = 'button';
+    addTile.className = 'scrap-add-tile';
+    addTile.innerHTML = `<span class="plus">+</span><span>Add a picture</span>`;
+    addTile.addEventListener('click', ()=>{ addingScrap = true; renderScrapGrid(); });
+    if(!addingScrap) scrapGrid.appendChild(addTile);
+
+    scraps.forEach(s=>{
+      const tile = document.createElement('div');
+      tile.className = 'scrap-tile';
+      // slight random tilt for a scrapbook feel, stable per item
+      const tilt = ((s.id.charCodeAt(s.id.length-1) % 7) - 3);
+      tile.style.transform = `rotate(${tilt}deg)`;
+      tile.innerHTML = `<img src="${s.image}" alt=""><div class="scrap-caption">${escapeHtml(s.caption || '')}</div>`;
+      tile.addEventListener('click', ()=> openLightbox(s));
+      scrapGrid.appendChild(tile);
+    });
+  }
+
+  const lightbox = document.getElementById('lightbox');
+  const lightboxImg = document.getElementById('lightboxImg');
+  const lightboxCaption = document.getElementById('lightboxCaption');
+  let lightboxId = null;
+  function openLightbox(s){
+    lightboxId = s.id;
+    lightboxImg.src = s.image;
+    lightboxCaption.textContent = s.caption || '';
+    lightbox.classList.add('show');
+  }
+  function closeLightbox(){
+    lightbox.classList.remove('show');
+    lightboxId = null;
+  }
+  document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
+  lightbox.addEventListener('click', e=>{ if(e.target === lightbox) closeLightbox(); });
+  document.getElementById('lightboxDelete').addEventListener('click', async ()=>{
+    scraps = scraps.filter(s=>s.id !== lightboxId);
+    await persistScraps();
+    closeLightbox();
+    renderScrapGrid();
+  });
+
+  async function init(){
+    await loadCustomMoods();
+    renderMoodPicker();
+    renderMoodFilters();
+    await loadJournalTitles();
+    await loadEntries();
+    await loadScraps();
+  }
+  init();
+})();
+</script>
+</body>
+</html>
